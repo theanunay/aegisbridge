@@ -60,7 +60,7 @@ flowchart LR
    - Paste your key into `.env`:
      ```env
      GEMINI_API_KEY=your_actual_key_here
-     GEMINI_MODEL=gemini-3.8-flash
+     GEMINI_MODEL=gemini-3.1-flash-lite
      PORT=3001
      ```
    > **Note:** Even without a key, the app runs in **Local Verification Mode** for text triage and automated tests. Adding `GEMINI_API_KEY` unlocks live Gemini multimodal reasoning across images, audio clips, and PDFs.
@@ -84,9 +84,9 @@ flowchart LR
    ```
 
 ### Security, Efficiency & Accessibility Highlights
-- **Security:** API key stays strictly server-side (`process.env.GEMINI_API_KEY`); `.env` is gitignored; Helmet HTTP security headers; Zod payload/MIME validation; control-character sanitization; per-IP rate limiting on `/api/analyze`.
-- **Efficiency:** Client-side HTML5 Canvas image compression (`max 1280px`, JPEG 82%) before upload; strict JSON schema outputs (`temperature: 0.2`); minimal dependency footprint.
-- **Accessibility:** Skip-to-content link, semantic HTML landmarks, `aria-live="assertive"` triage announcements, High-Contrast toggle, `Ctrl+Enter` keyboard submission, Web Speech API live dictation, browser microphone recording, and Read-Aloud (`speechSynthesis`) playback.
+- **Security:** API key stays strictly server-side (`process.env.GEMINI_API_KEY`); `.env` is gitignored; Helmet HTTP security headers + Content Security Policy; Zod payload/MIME validation; control-character sanitization; per-IP rate limiting on `/api/analyze`.
+- **Efficiency:** Client-side HTML5 Canvas image compression (`max 1280px`, JPEG 82%) before upload; strict JSON schema outputs (`temperature: 0.1`, minimal thinking mode, `maxOutputTokens: 1024`, 15s timeout); 5-minute SHA-256 response cache; lightweight repository (`< 1 MB`).
+- **Accessibility & Multilingual Inclusion:** Skip-to-content link, semantic HTML landmarks, `aria-live="assertive"` triage announcements, Light/Dark glassy theme toggle, `Ctrl+Enter` keyboard submission, Web Speech API live dictation, browser microphone recording, 6-language output (`English`, `Hindi`, `Bengali`, `Tamil`, `Telugu`, `Marathi`), and localized Read-Aloud (`speechSynthesis`) playback.
 
 ---
 
