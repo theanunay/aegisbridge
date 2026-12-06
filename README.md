@@ -38,10 +38,32 @@ flowchart LR
 
 ## 3. How the Solution Works
 
-### Tech Stack
+### Tech Stack & Project Structure
 - **Frontend:** React 19, TypeScript, Tailwind CSS v3, Lucide Icons, Webpack (`ts-loader`)
 - **Backend Proxy:** Node.js, Express 5, Zod, Helmet, CORS, `@google/genai` SDK
 - **Testing:** Node.js built-in test runner (`node --test`) + Supertest
+
+```text
+├── shared/types.ts                   # End-to-end TypeScript contracts
+├── server/
+│   ├── index.ts                      # Hardened Express app, CSP, trust-proxy & safe error handler
+│   ├── config/helplines.ts           # Verified emergency helpline directory
+│   ├── middleware/rateLimiter.ts     # Memory-bounded per-IP sliding-window limiter
+│   ├── schemas/triageSchema.ts       # Zod bounds, MIME allowlists & control-char sanitization
+│   ├── services/geminiService.ts     # Model fallback chain, ThinkingLevel tuning & SHA-256 cache
+│   └── engine/
+│       ├── verificationEngine.ts     # Deterministic safety audit & vulnerability escalation
+│       └── i18nRules.ts              # 6-language rule packs (EN, HI, BN, TA, TE, MR)
+├── src/
+│   ├── App.tsx                       # Root state & resilient API retry coordinator
+│   ├── hooks/useVoiceCapture.ts      # Live speech dictation & WebM audio capture hook
+│   ├── components/
+│   │   ├── Header.tsx                # Status pill & accessible Light/Dark toggle
+│   │   ├── IntakeComposer.tsx        # Multimodal intake form, presets & file attachments
+│   │   └── ActionPlanView.tsx        # Localized triage steps, 1-tap helplines & Read-Aloud TTS
+│   └── utils/                        # Client image compression & UI localization strings
+└── tests/                            # Automated API, security, rule-audit & i18n parity suites
+```
 
 ### Setup & Running Locally
 

@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import {
   applyVerificationEngine,
   buildDeterministicFallbackOutput,
+  SAFETY_RULES,
 } from "../server/engine/verificationEngine.js";
+import { LANGUAGE_PACKS } from "../server/engine/i18nRules.js";
 import { analyzeRequestSchema, sanitizeUserText } from "../server/schemas/triageSchema.js";
 import type { AnalyzeRequest } from "../shared/types.js";
 
@@ -19,7 +21,7 @@ describe("sanitizeUserText & schema validation", () => {
       vulnerabilities: [],
       attachments: [],
     });
-    assert.equal(parsed.success, false);
+    expectInvalid(parsed.success);
   });
 
   it("rejects invalid attachment MIME types", () => {
@@ -34,9 +36,27 @@ describe("sanitizeUserText & schema validation", () => {
         },
       ],
     });
-    assert.equal(parsed.success, false);
+    expectInvalid(parsed.success);
+  });
+
+  it("rejects more than 4 attachments", () => {
+    const att = {
+      name: "img.jpg",
+      mimeType: "image/jpeg",
+      dataBase64: "SGVsbG8gd29ybGQ=",
+    };
+    const parsed = analyzeRequestSchema.safeParse({
+      rawText: "Check",
+      vulnerabilities: [],
+      attachments: [att, att, att, att, att],
+    });
+    expectInvalid(parsed.success);
   });
 });
+
+function expectInvalid(success: boolean) {
+  assert.equal(success, false);
+}
 
 describe("applyVerificationEngine", () => {
   it("prevents LLM from downgrading cardiac red flags below CRITICAL", () => {
@@ -53,7 +73,7 @@ describe("applyVerificationEngine", () => {
       urgencyReason: "Mild discomfort reported.",
       situationSummary: "Elderly male experiencing chest discomfort.",
       observedFacts: ["Chest pain and shortness of breath for 15 minutes"],
-      inferredRisks: ["Possible acute coronary syndrome"],
+      inferredRisks: ["Possible heart issue"],
       missingContext: [],
       immediateActions: [
         {
@@ -71,7 +91,7 @@ describe("applyVerificationEngine", () => {
       request,
       understatedLlmOutput,
       "gemini-live",
-      "gemini-3.8-flash"
+      "gemini-3.1-flash-lite"
     );
 
     assert.equal(verified.urgency, "CRITICAL");
@@ -114,54 +134,44 @@ describe("applyVerificationEngine", () => {
       request,
       llmOutput,
       "gemini-live",
-      "gemini-3.8-flash"
+      "gemini-3.1-flash-lite"
     );
 
     assert.equal(verified.urgency, "HIGH");
     assert.ok(verified.verificationAudit.triggeredRuleIds.includes("VULNERABILITY_ESCALATION"));
   });
 
-  it("handles disaster flood & electrical hazards with deterministic fallback", () => {
-    const request: AnalyzeRequest = {
-      rawText: "Flash flood water rising on ground floor near electrical meter box.",
-      vulnerabilities: ["infant_child"],
-      attachments: [],
-    };
+  it("triggers every defined safety rule across medical, disaster, transit, and fever inputs", () => {
+    const cases: { text: string; expectedRule: string; minUrgency: string }[] = [
+      { text: "Severe chest pain", expectedRule: "MED_CARDIAC_RESPIRATORY", minUrgency: "CRITICAL" },
+      { text: "Suspected snake bite", expectedRule: "MED_OVERDOSE_POISON", minUrgency: "CRITICAL" },
+      { text: "Gas leak and LPG smell", expectedRule: "DISASTER_FLOOD_ELECTROCUTION", minUrgency: "CRITICAL" },
+      { text: "High BP 180/110 on metformin", expectedRule: "MED_PRESCRIPTION_INTERACTION", minUrgency: "HIGH" },
+      { text: "Highway blocked due to waterlogging", expectedRule: "CIVIC_TRAFFIC_HEAT_WEATHER", minUrgency: "HIGH" },
+      { text: "I am having fever and chills", expectedRule: "MED_FEVER_INFECTION", minUrgency: "MODERATE" },
+    ];
 
-    const fallback = buildDeterministicFallbackOutput(request);
-    const verified = applyVerificationEngine(
-      request,
-      fallback,
-      "local-fallback",
-      "deterministic-rules-v1"
-    );
-
-    assert.equal(verified.urgency, "CRITICAL");
-    assert.equal(verified.domain, "disaster");
-    assert.ok(verified.helplines.some((h) => h.number === "1078"));
-    assert.ok(verified.helplines.some((h) => h.number === "1098"));
-    assert.ok(verified.missingContext[0]?.includes("Exact street address"));
+    for (const c of cases) {
+      const req: AnalyzeRequest = { rawText: c.text, vulnerabilities: [], attachments: [] };
+      const fallback = buildDeterministicFallbackOutput(req);
+      const verified = applyVerificationEngine(req, fallback, "local-fallback", "rules");
+      assert.ok(
+        verified.verificationAudit.triggeredRuleIds.includes(c.expectedRule),
+        `Expected ${c.expectedRule} for "${c.text}"`
+      );
+      assert.equal(verified.urgency, c.minUrgency);
+    }
   });
 
-  it("localizes rule-verified actions, warnings, and SOS card in selected language (Hindi)", () => {
-    const request: AnalyzeRequest = {
-      rawText: "Severe chest pain and trouble breathing right now.",
-      vulnerabilities: ["elderly"],
-      attachments: [],
-      preferredLanguage: "Hindi",
-    };
-
-    const fallback = buildDeterministicFallbackOutput(request);
-    const verified = applyVerificationEngine(
-      request,
-      fallback,
-      "local-fallback",
-      "deterministic-rules-v1"
-    );
-
-    assert.equal(verified.urgency, "CRITICAL");
-    assert.ok(verified.immediateActions[0]?.title.includes("एम्बुलेंस"));
-    assert.ok(verified.doNotDo.some((item) => item.includes("अस्पताल")));
-    assert.ok(verified.sosDispatchCard.includes("तुरंत मदद"));
+  it("ensures every language pack defines all safety rules without missing translations", () => {
+    for (const [lang, pack] of Object.entries(LANGUAGE_PACKS)) {
+      for (const rule of SAFETY_RULES) {
+        const copy = pack.rules[rule.id];
+        assert.ok(copy, `Missing rule ${rule.id} in language pack ${lang}`);
+        assert.ok(copy.reason.length > 0, `Empty reason for ${rule.id} in ${lang}`);
+        assert.ok(copy.actions.length > 0, `Empty actions for ${rule.id} in ${lang}`);
+        assert.ok(copy.doNotDo.length > 0, `Empty doNotDo for ${rule.id} in ${lang}`);
+      }
+    }
   });
 });

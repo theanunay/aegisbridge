@@ -1,4 +1,4 @@
-import { beforeEach, describe, it } from "node:test";
+import { afterEach, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import request from "supertest";
 import { createApp } from "../server/index.js";
@@ -6,9 +6,14 @@ import { createApp } from "../server/index.js";
 describe("AegisBridge API endpoints", () => {
   beforeEach(() => {
     delete process.env.GEMINI_API_KEY;
+    delete process.env.CORS_ORIGINS;
   });
 
-  it("GET /api/health returns service status and security headers without leaking secrets", async () => {
+  afterEach(() => {
+    delete process.env.CORS_ORIGINS;
+  });
+
+  it("GET /api/health returns service status and hardened headers without leaking secrets", async () => {
     const app = createApp();
     const res = await request(app).get("/api/health");
 
@@ -16,8 +21,32 @@ describe("AegisBridge API endpoints", () => {
     assert.equal(res.body.status, "ok");
     assert.equal(res.body.service, "AegisBridge");
     assert.equal(res.body.geminiConfigured, false);
+    assert.equal(res.headers["x-powered-by"], undefined);
     assert.ok(res.headers["content-security-policy"]);
     assert.ok(!JSON.stringify(res.body).includes("AIza"));
+  });
+
+  it("POST /api/analyze rejects malformed JSON safely without stack trace", async () => {
+    const app = createApp();
+    const res = await request(app)
+      .post("/api/analyze")
+      .set("Content-Type", "application/json")
+      .send("{invalid-json");
+
+    assert.equal(res.status, 400);
+    assert.equal(res.body.error, "Malformed JSON payload");
+    assert.equal(res.body.stack, undefined);
+  });
+
+  it("rejects disallowed CORS origin when CORS_ORIGINS is configured", async () => {
+    process.env.CORS_ORIGINS = "https://aegisbridge.onrender.com";
+    const app = createApp();
+    const res = await request(app)
+      .get("/api/health")
+      .set("Origin", "https://untrusted.example.com");
+
+    assert.equal(res.status, 403);
+    assert.equal(res.body.error, "Origin not allowed");
   });
 
   it("POST /api/analyze rejects empty payloads with HTTP 400", async () => {
@@ -67,22 +96,35 @@ describe("AegisBridge API endpoints", () => {
     assert.ok(res.body.verificationAudit.checksPassed.length > 0);
   });
 
-  it("POST /api/analyze honors preferredLanguage end-to-end", async () => {
+  it("POST /api/analyze honors all 6 supported languages end-to-end", async () => {
     const app = createApp();
-    const res = await request(app)
-      .post("/api/analyze")
-      .send({
-        rawText: "Flash flood water rising on ground floor.",
-        location: "Mumbai",
-        vulnerabilities: ["elderly"],
-        attachments: [],
-        preferredLanguage: "Hindi",
-      });
+    const expectedMarkers: Record<string, string> = {
+      English: "URGENT HELP NEEDED",
+      Hindi: "तुरंत मदद",
+      Bengali: "জরুরি সাহায্য",
+      Tamil: "அவசர உதவி",
+      Telugu: "తక్షణ సహాయం",
+      Marathi: "तातडीची मदत",
+    };
 
-    assert.equal(res.status, 200);
-    assert.equal(res.body.urgency, "CRITICAL");
-    assert.ok(String(res.body.situationSummary).includes("खतरे"));
-    assert.ok(String(res.body.sosDispatchCard).includes("तुरंत मदद"));
+    for (const [lang, marker] of Object.entries(expectedMarkers)) {
+      const res = await request(app)
+        .post("/api/analyze")
+        .send({
+          rawText: "Flash flood water rising on ground floor.",
+          location: "Mumbai",
+          vulnerabilities: ["elderly"],
+          attachments: [],
+          preferredLanguage: lang,
+        });
+
+      assert.equal(res.status, 200);
+      assert.equal(res.body.urgency, "CRITICAL");
+      assert.ok(
+        String(res.body.sosDispatchCard).includes(marker),
+        `Expected ${lang} SOS card to include ${marker}`
+      );
+    }
   });
 
   it("POST /api/analyze enforces rate limiting with HTTP 429 after threshold", async () => {

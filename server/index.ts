@@ -1,48 +1,42 @@
 import "dotenv/config";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import express, { type Request, type Response, type NextFunction } from "express";
+import express, { type NextFunction, type Request, type Response } from "express";
 import cors from "cors";
 import helmet from "helmet";
+import { createRateLimiter } from "./middleware/rateLimiter.js";
 import { analyzeRequestSchema } from "./schemas/triageSchema.js";
 import { analyzeIntake, getLastGeminiIssue, isGeminiConfigured } from "./services/geminiService.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-interface RateLimitBucket {
-  count: number;
-  resetAt: number;
-}
-
-export function createRateLimiter(maxRequests = 30, windowMs = 60_000) {
-  const buckets = new Map<string, RateLimitBucket>();
-
-  return (req: Request, res: Response, next: NextFunction) => {
-    const key = req.ip || "local";
-    const now = Date.now();
-    const existing = buckets.get(key);
-
-    if (!existing || now > existing.resetAt) {
-      buckets.set(key, { count: 1, resetAt: now + windowMs });
-      return next();
-    }
-
-    if (existing.count >= maxRequests) {
-      const retryAfterSec = Math.ceil((existing.resetAt - now) / 1000);
-      res.setHeader("Retry-After", String(retryAfterSec));
-      return res.status(429).json({
-        error: "Too many triage requests. Please wait a moment before retrying.",
-      });
-    }
-
-    existing.count += 1;
-    return next();
+function buildCorsOptions(): cors.CorsOptions {
+  const raw = process.env.CORS_ORIGINS?.trim();
+  if (!raw) {
+    return { origin: true, methods: ["GET", "POST"] };
+  }
+  const allowed = new Set(raw.split(",").map((s) => s.trim()).filter(Boolean));
+  return {
+    origin: (origin, cb) => {
+      if (!origin || allowed.has(origin)) {
+        cb(null, true);
+        return;
+      }
+      cb(new Error("CORS origin denied"));
+    },
+    methods: ["GET", "POST"],
   };
 }
 
+/**
+ * Builds the hardened Express application for both runtime serving and isolated HTTP tests.
+ */
 export function createApp() {
   const app = express();
+
+  app.disable("x-powered-by");
+  app.set("trust proxy", 1);
 
   app.use(
     helmet({
@@ -58,7 +52,7 @@ export function createApp() {
       },
     })
   );
-  app.use(cors());
+  app.use(cors(buildCorsOptions()));
   app.use(express.json({ limit: "18mb" }));
 
   app.get("/api/health", (_req: Request, res: Response) => {
@@ -99,6 +93,17 @@ export function createApp() {
   app.use(express.static(clientDist));
   app.get("*", (_req: Request, res: Response) => {
     res.sendFile(path.join(clientDist, "index.html"));
+  });
+
+  // Safe JSON/origin error handler that never leaks stack traces to clients
+  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    if (err instanceof SyntaxError && "body" in err) {
+      return res.status(400).json({ error: "Malformed JSON payload" });
+    }
+    if (err instanceof Error && err.message === "CORS origin denied") {
+      return res.status(403).json({ error: "Origin not allowed" });
+    }
+    return res.status(500).json({ error: "Internal server error" });
   });
 
   return app;

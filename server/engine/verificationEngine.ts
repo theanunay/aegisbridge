@@ -3,11 +3,11 @@ import type {
   ActionStep,
   AnalyzeRequest,
   DomainCategory,
-  HelplineContact,
   UrgencyLevel,
   VerifiedActionPlan,
 } from "../../shared/types.js";
 import type { GeminiRawOutput } from "../schemas/triageSchema.js";
+import { VERIFIED_HELPLINES, type HelplineKey } from "../config/helplines.js";
 import { LANGUAGE_PACKS, normalizeLanguage } from "./i18nRules.js";
 
 const URGENCY_RANK: Record<UrgencyLevel, number> = {
@@ -17,9 +17,7 @@ const URGENCY_RANK: Record<UrgencyLevel, number> = {
   CRITICAL: 4,
 };
 
-type HelplineKey = "erss" | "ambulance" | "fire" | "police" | "ndma" | "poison" | "women" | "child";
-
-interface SafetyRuleSpec {
+export interface SafetyRuleSpec {
   id: string;
   domain: DomainCategory;
   minUrgency: UrgencyLevel;
@@ -27,58 +25,7 @@ interface SafetyRuleSpec {
   helplineKeys: HelplineKey[];
 }
 
-const VERIFIED_HELPLINES: Record<HelplineKey, HelplineContact> = {
-  erss: {
-    name: "National Emergency (ERSS)",
-    number: "112",
-    description: "Unified Police, Fire, and Medical emergency dispatch",
-    region: "India (All States)",
-  },
-  ambulance: {
-    name: "Ambulance",
-    number: "108",
-    description: "24x7 medical & trauma ambulance dispatch",
-    region: "India",
-  },
-  fire: {
-    name: "Fire & Rescue",
-    number: "101",
-    description: "Fire, gas leak, and structural rescue",
-    region: "India",
-  },
-  police: {
-    name: "Police",
-    number: "100",
-    description: "Immediate police & traffic hazard assistance",
-    region: "India",
-  },
-  ndma: {
-    name: "Disaster Relief (NDMA)",
-    number: "1078",
-    description: "Floods, landslides, cyclone & disaster relief",
-    region: "India",
-  },
-  poison: {
-    name: "Poison Control (AIIMS)",
-    number: "1800-11-6117",
-    description: "24x7 poisoning, overdose, and chemical exposure guidance",
-    region: "India (Toll-Free)",
-  },
-  women: {
-    name: "Women Helpline",
-    number: "1091",
-    description: "Emergency safety support for women in distress",
-    region: "India",
-  },
-  child: {
-    name: "Childline India",
-    number: "1098",
-    description: "24x7 emergency outreach for children in distress",
-    region: "India",
-  },
-};
-
-const SAFETY_RULES: SafetyRuleSpec[] = [
+export const SAFETY_RULES: SafetyRuleSpec[] = [
   {
     id: "MED_CARDIAC_RESPIRATORY",
     domain: "medical",
@@ -147,6 +94,21 @@ function deduplicateStrings(items: string[]): string[] {
   return result;
 }
 
+function mergeActionSteps(ruleActions: ActionStep[], aiActions: ActionStep[]): ActionStep[] {
+  const merged: ActionStep[] = [];
+  const seenTitles = new Set<string>();
+  const sorted = [...ruleActions, ...aiActions].sort((a, b) => a.priority - b.priority);
+
+  for (const step of sorted) {
+    const key = step.title.toLowerCase().trim();
+    if (!seenTitles.has(key)) {
+      seenTitles.add(key);
+      merged.push(step);
+    }
+  }
+  return merged.slice(0, 5);
+}
+
 function buildSosDispatchCard(
   req: AnalyzeRequest,
   urgency: UrgencyLevel,
@@ -176,9 +138,7 @@ export function applyVerificationEngine(
   engineMode: "gemini-live" | "local-fallback",
   modelUsed: string
 ): VerifiedActionPlan {
-  const lang = normalizeLanguage(request.preferredLanguage);
-  const pack = LANGUAGE_PACKS[lang];
-
+  const pack = LANGUAGE_PACKS[normalizeLanguage(request.preferredLanguage)];
   const combinedCorpus = [
     request.rawText,
     llmOutput.situationSummary,
@@ -195,35 +155,32 @@ export function applyVerificationEngine(
   const helplineKeySet = new Set<HelplineKey>(["erss"]);
 
   for (const rule of SAFETY_RULES) {
-    if (rule.pattern.test(combinedCorpus)) {
-      const ruleCopy = pack.rules[rule.id];
-      triggeredRuleIds.push(rule.id);
-      if (ruleCopy) {
-        escalationReasons.push(ruleCopy.reason);
-      }
+    if (!rule.pattern.test(combinedCorpus)) continue;
 
-      if (URGENCY_RANK[rule.minUrgency] > URGENCY_RANK[finalUrgency]) {
-        finalUrgency = rule.minUrgency;
-        escalatedByRules = true;
-      }
-
-      if (ruleCopy) {
-        ruleCopy.actions.forEach((act, idx) => {
-          ruleActions.push({
-            id: `rule-${rule.id}-${idx + 1}`,
-            title: act.title,
-            detail: act.detail,
-            timeframe: act.timeframe,
-            priority: idx + 1,
-            verifiedByRule: true,
-          });
+    const ruleCopy = pack.rules[rule.id];
+    triggeredRuleIds.push(rule.id);
+    if (ruleCopy) {
+      escalationReasons.push(ruleCopy.reason);
+      ruleCopy.actions.forEach((act, idx) => {
+        ruleActions.push({
+          id: `rule-${rule.id}-${idx + 1}`,
+          title: act.title,
+          detail: act.detail,
+          timeframe: act.timeframe,
+          priority: idx + 1,
+          verifiedByRule: true,
         });
-        ruleDoNotDo.push(...ruleCopy.doNotDo);
-      }
+      });
+      ruleDoNotDo.push(...ruleCopy.doNotDo);
+    }
 
-      for (const key of rule.helplineKeys) {
-        helplineKeySet.add(key);
-      }
+    if (URGENCY_RANK[rule.minUrgency] > URGENCY_RANK[finalUrgency]) {
+      finalUrgency = rule.minUrgency;
+      escalatedByRules = true;
+    }
+
+    for (const key of rule.helplineKeys) {
+      helplineKeySet.add(key);
     }
   }
 
@@ -250,26 +207,10 @@ export function applyVerificationEngine(
     verifiedByRule: false,
   }));
 
-  const mergedActions: ActionStep[] = [];
-  const seenTitles = new Set<string>();
-  for (const step of [...ruleActions, ...aiActions].sort((a, b) => a.priority - b.priority)) {
-    const key = step.title.toLowerCase().trim();
-    if (!seenTitles.has(key)) {
-      seenTitles.add(key);
-      mergedActions.push(step);
-    }
-  }
-
   const missingContext = [...llmOutput.missingContext];
   if (!request.location?.trim()) {
     missingContext.unshift(pack.missingLocation);
   }
-
-  const helplines = Array.from(helplineKeySet).map((k) => VERIFIED_HELPLINES[k]);
-
-  const urgencyReason = escalatedByRules
-    ? escalationReasons[0] || llmOutput.urgencyReason
-    : llmOutput.urgencyReason;
 
   const checksPassed = [
     "Schema validation passed",
@@ -287,14 +228,16 @@ export function applyVerificationEngine(
     modelUsed,
     domain: llmOutput.domain,
     urgency: finalUrgency,
-    urgencyReason,
+    urgencyReason: escalatedByRules
+      ? escalationReasons[0] || llmOutput.urgencyReason
+      : llmOutput.urgencyReason,
     situationSummary: llmOutput.situationSummary,
     observedFacts: deduplicateStrings(llmOutput.observedFacts),
     inferredRisks: deduplicateStrings(llmOutput.inferredRisks),
     missingContext: deduplicateStrings(missingContext),
-    immediateActions: mergedActions.slice(0, 5),
+    immediateActions: mergeActionSteps(ruleActions, aiActions),
     doNotDo: deduplicateStrings([...ruleDoNotDo, ...llmOutput.doNotDo]),
-    helplines,
+    helplines: Array.from(helplineKeySet).map((k) => VERIFIED_HELPLINES[k]),
     clarifyingQuestions: deduplicateStrings(llmOutput.clarifyingQuestions),
     sosDispatchCard: buildSosDispatchCard(
       request,
@@ -316,8 +259,7 @@ export function applyVerificationEngine(
  * or when upstream API is temporarily unreachable.
  */
 export function buildDeterministicFallbackOutput(request: AnalyzeRequest): GeminiRawOutput {
-  const lang = normalizeLanguage(request.preferredLanguage);
-  const pack = LANGUAGE_PACKS[lang];
+  const pack = LANGUAGE_PACKS[normalizeLanguage(request.preferredLanguage)];
   const text = request.rawText;
   const matchedRules = SAFETY_RULES.filter((r) => r.pattern.test(text));
 

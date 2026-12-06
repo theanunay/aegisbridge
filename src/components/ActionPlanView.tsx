@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AlertOctagon,
   Ban,
@@ -21,13 +21,7 @@ interface ActionPlanViewProps {
   onRefineWithNote: (note: string) => void;
 }
 
-const URGENCY_THEME: Record<
-  UrgencyLevel,
-  {
-    badge: string;
-    ring: string;
-  }
-> = {
+const URGENCY_THEME: Record<UrgencyLevel, { badge: string; ring: string }> = {
   CRITICAL: {
     badge: "bg-rose-600 text-white shadow-sm shadow-rose-600/30",
     ring: "border-rose-500/45",
@@ -46,6 +40,9 @@ const URGENCY_THEME: Record<
   },
 };
 
+/**
+ * Renders the verified action plan with localized headings, TTS playback, and accessible controls.
+ */
 export function ActionPlanView({
   plan,
   language,
@@ -61,6 +58,15 @@ export function ActionPlanView({
   const theme = URGENCY_THEME[plan.urgency];
   const ui = getUiStrings(language);
   const urgencyLabel = ui.urgencyLabels[plan.urgency];
+  const langCode = ui.speechLang.split("-")[0];
+
+  useEffect(() => {
+    return () => {
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
 
   const toggleStep = (id: string) => {
     setCompletedIds((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -110,11 +116,11 @@ export function ActionPlanView({
 
   return (
     <section
+      lang={langCode}
       aria-label="Action Plan"
       aria-live="assertive"
       className="space-y-4"
     >
-      {/* 1. Clear Headline & Quick Call Bar */}
       <div className={`glass-panel rounded-3xl p-5 border ${theme.ring} space-y-4`}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1.5 flex-1 min-w-[220px]">
@@ -135,14 +141,13 @@ export function ActionPlanView({
             <h2 className="text-lg font-bold leading-snug text-slate-900 dark:text-white">
               {plan.situationSummary}
             </h2>
-            <p className="text-sm text-slate-600 dark:text-slate-300">
-              {plan.urgencyReason}
-            </p>
+            <p className="text-sm text-slate-600 dark:text-slate-300">{plan.urgencyReason}</p>
           </div>
 
           <button
             type="button"
             onClick={handleSpeak}
+            aria-pressed={isSpeaking}
             aria-label={isSpeaking ? ui.stopAudio : ui.readAloud}
             className="glass-subcard inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-white/80 dark:hover:bg-slate-800/70 transition"
           >
@@ -160,7 +165,6 @@ export function ActionPlanView({
           </button>
         </div>
 
-        {/* One-Tap Emergency Call Buttons */}
         <div className="flex flex-wrap items-center gap-2 pt-1">
           {topHelplines.map((h) => (
             <a
@@ -184,11 +188,8 @@ export function ActionPlanView({
         </div>
       </div>
 
-      {/* 2. Simple Numbered Steps */}
       <div className="glass-panel rounded-3xl p-5 space-y-3">
-        <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-          {ui.whatToDo}
-        </h3>
+        <h3 className="text-sm font-bold text-slate-900 dark:text-white">{ui.whatToDo}</h3>
 
         <ol className="space-y-2.5">
           {plan.immediateActions.map((step, index) => {
@@ -196,8 +197,7 @@ export function ActionPlanView({
             return (
               <li
                 key={step.id}
-                onClick={() => toggleStep(step.id)}
-                className={`glass-subcard cursor-pointer rounded-2xl p-4 transition ${
+                className={`glass-subcard rounded-2xl p-4 transition ${
                   checked ? "opacity-55" : "hover:border-sky-400/50"
                 }`}
               >
@@ -207,10 +207,7 @@ export function ActionPlanView({
                     role="checkbox"
                     aria-checked={checked}
                     aria-label={step.title}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      toggleStep(step.id);
-                    }}
+                    onClick={() => toggleStep(step.id)}
                     className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold transition ${
                       checked
                         ? "bg-emerald-500 text-white"
@@ -222,15 +219,17 @@ export function ActionPlanView({
 
                   <div className="flex-1 space-y-1">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span
-                        className={`text-sm font-semibold ${
+                      <button
+                        type="button"
+                        onClick={() => toggleStep(step.id)}
+                        className={`text-left text-sm font-semibold ${
                           checked
                             ? "line-through text-slate-500 dark:text-slate-400"
                             : "text-slate-900 dark:text-white"
                         }`}
                       >
                         {step.title}
-                      </span>
+                      </button>
                       <span className="rounded-full bg-slate-200/70 dark:bg-slate-800/80 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:text-slate-300">
                         {step.timeframe}
                       </span>
@@ -246,7 +245,6 @@ export function ActionPlanView({
         </ol>
       </div>
 
-      {/* 3. What NOT To Do */}
       {plan.doNotDo.length > 0 && (
         <div className="glass-panel rounded-3xl border border-rose-500/30 p-5 space-y-2.5">
           <h3 className="flex items-center gap-2 text-sm font-bold text-rose-600 dark:text-rose-300">
@@ -261,7 +259,6 @@ export function ActionPlanView({
         </div>
       )}
 
-      {/* 4. Quick Follow-up & Optional Details */}
       <div className="glass-panel rounded-3xl p-4 space-y-3">
         <div className="flex gap-2">
           <input
@@ -291,6 +288,7 @@ export function ActionPlanView({
 
         <button
           type="button"
+          aria-expanded={showDetails}
           onClick={() => setShowDetails((v) => !v)}
           className="flex w-full items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition pt-1"
         >
