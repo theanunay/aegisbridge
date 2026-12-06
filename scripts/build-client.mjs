@@ -41,7 +41,7 @@ function writeHtml() {
     />
     <link rel="stylesheet" href="/assets/style.css" />
   </head>
-  <body class="bg-slate-950 text-slate-100 antialiased">
+  <body class="ambient-bg text-slate-900 dark:text-slate-100 antialiased transition-colors duration-200">
     <div id="root"></div>
     <script type="module" src="/assets/app.js"></script>
   </body>

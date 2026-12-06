@@ -57,7 +57,7 @@ export function createApp() {
       status: "ok",
       service: "AegisBridge",
       geminiConfigured: isGeminiConfigured(),
-      model: process.env.GEMINI_MODEL?.trim() || "gemini-3.8-flash",
+      model: process.env.GEMINI_MODEL?.trim() || "gemini-3.1-flash-lite",
       timestamp: new Date().toISOString(),
     });
   });
