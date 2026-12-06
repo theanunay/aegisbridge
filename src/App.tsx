@@ -253,12 +253,22 @@ export function App() {
       preferredLanguage: targetLanguage,
     };
 
-    try {
-      const response = await fetch("/api/analyze", {
+    const postAnalyze = async () =>
+      fetch("/api/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
+
+    try {
+      let response: Response;
+      try {
+        response = await postAnalyze();
+      } catch {
+        // Automatic single retry for cold-start or transient proxy hiccups
+        await new Promise((r) => setTimeout(r, 1500));
+        response = await postAnalyze();
+      }
 
       const data = await response.json();
       if (!response.ok) {
@@ -268,7 +278,12 @@ export function App() {
       setPlanLanguage(targetLanguage);
       setPlan(data as VerifiedActionPlan);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Unable to reach server.");
+      const msg = err instanceof Error ? err.message : "";
+      setErrorMsg(
+        msg && msg !== "Failed to fetch"
+          ? msg
+          : "Server is waking up or unreachable. Please tap Generate Action Plan again in a few seconds."
+      );
     } finally {
       setIsLoading(false);
     }

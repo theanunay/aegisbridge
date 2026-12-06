@@ -139,6 +139,26 @@ export const LANGUAGE_PACKS: Record<SupportedLanguage, LanguagePack> = {
           "Do NOT take unverified shortcuts through flooded underpasses or closed roads.",
         ],
       },
+      MED_FEVER_INFECTION: {
+        reason: "Fever or acute illness needs temperature tracking, fluids, and red-flag monitoring.",
+        actions: [
+          {
+            title: "Check temperature & drink clean fluids",
+            detail:
+              "Measure temperature with a thermometer and sip water, ORS, or clear broth regularly to prevent dehydration.",
+            timeframe: "Right now",
+          },
+          {
+            title: "Rest and watch for warning signs",
+            detail:
+              "See a doctor promptly if fever stays above 102°F (38.9°C), lasts over 2 days, or comes with confusion, stiff neck, rash, or trouble breathing.",
+            timeframe: "Next 2-4 hours",
+          },
+        ],
+        doNotDo: [
+          "Do NOT take leftover antibiotics or mix multiple fever/pain medicines without checking the ingredient.",
+        ],
+      },
     },
     vulnerabilityReason:
       "Higher priority because an elderly person, child, pregnant person, or someone needing extra care is involved.",
@@ -250,6 +270,22 @@ export const LANGUAGE_PACKS: Record<SupportedLanguage, LanguagePack> = {
         ],
         doNotDo: ["जलभराव वाले अंडरपास या बंद रास्तों से शॉर्टकट न लें।"],
       },
+      MED_FEVER_INFECTION: {
+        reason: "बुखार में तापमान की जांच, पानी/ओआरएस पीना और गंभीर लक्षणों पर नजर रखना जरूरी है।",
+        actions: [
+          {
+            title: "तापमान जांचें और साफ पानी या ओआरएस पिएं",
+            detail: "थर्मामीटर से बुखार नापें और शरीर में पानी की कमी न होने देने के लिए थोड़ा-थोड़ा पानी या ओआरएस लेते रहें।",
+            timeframe: "अभी",
+          },
+          {
+            title: "आराम करें और खतरे के लक्षणों पर नजर रखें",
+            detail: "अगर बुखार 102°F से ज्यादा हो, 2 दिन से अधिक रहे, या सांस फूलने, चक्कर या भ्रम हो तो तुरंत डॉक्टर को दिखाएं।",
+            timeframe: "अगले 2-4 घंटे",
+          },
+        ],
+        doNotDo: ["डॉक्टर से पूछे बिना पुरानी एंटीबायोटिक न लें और एक जैसी कई दवाएं न मिलाएं।"],
+      },
     },
     vulnerabilityReason:
       "बुजुर्ग, बच्चे, गर्भवती महिला या विशेष देखभाल वाले व्यक्ति के कारण इसे उच्च प्राथमिकता दी गई है।",
@@ -359,6 +395,22 @@ export const LANGUAGE_PACKS: Record<SupportedLanguage, LanguagePack> = {
         ],
         doNotDo: ["জলমগ্ন আন্ডারপাস বা বন্ধ রাস্তা দিয়ে শর্টকাট নেবেন না।"],
       },
+      MED_FEVER_INFECTION: {
+        reason: "জ্বরের ক্ষেত্রে তাপমাত্রা মাপা, তরল পান করা এবং বিপদের লক্ষণ লক্ষ্য করা জরুরি।",
+        actions: [
+          {
+            title: "তাপমাত্রা মাপুন এবং পর্যাপ্ত পানি বা ওআরএস পান করুন",
+            detail: "থার্মোমিটার দিয়ে জ্বর দেখুন এবং পানিশূন্যতা এড়াতে নিয়মিত পানি বা ওআরএস খান।",
+            timeframe: "এখনই",
+          },
+          {
+            title: "বিশ্রাম নিন ও সতর্কতার লক্ষণ দেখুন",
+            detail: "জ্বর ১০২°F-এর বেশি হলে, ২ দিনের বেশি থাকলে বা শ্বাসকষ্ট ও বিভ্রান্তি দেখা দিলে ডাক্তার দেখান।",
+            timeframe: "পরবর্তী ২-৪ ঘণ্টা",
+          },
+        ],
+        doNotDo: ["ডাক্তারের পরামর্শ ছাড়া পুরনো অ্যান্টিবায়োটিক বা একাধিক জ্বরের ওষুধ একসাথে খাবেন না।"],
+      },
     },
     vulnerabilityReason:
       "বয়স্ক ব্যক্তি, শিশু, গর্ভবতী বা বিশেষ যত্নপ্রয়োজনীয় কেউ থাকায় অগ্রাধিকার বাড়ানো হয়েছে।",
@@ -463,6 +515,22 @@ export const LANGUAGE_PACKS: Record<SupportedLanguage, LanguagePack> = {
         ],
         doNotDo: ["நீர் தேங்கிய சுரங்கப்பாதைகள் வழியாகச் செல்ல வேண்டாம்."],
       },
+      MED_FEVER_INFECTION: {
+        reason: "காய்ச்சலுக்கு உடல் வெப்பநிலையைக் கண்காணிப்பதும் நீர்ச்சத்து குறையாமல் இருப்பதும் அவசியம்.",
+        actions: [
+          {
+            title: "வெப்பநிலையைச் சரிபார்த்து தண்ணீர் அல்லது ORS குடிக்கவும்",
+            detail: "தெர்மாமீட்டரால் காய்ச்சலை அளந்து, நீரிழப்பைத் தடுக்க அடிக்கடி தண்ணீர்/ORS குடிக்கவும்.",
+            timeframe: "இப்போதே",
+          },
+          {
+            title: "ஓய்வெடுத்து அபாய அறிகுறிகளைக் கவனிக்கவும்",
+            detail: "காய்ச்சல் 102°F-க்கு மேல் இருந்தாலோ 2 நாட்களுக்கு மேல் நீடித்தாலோ மருத்துவரை அணுகவும்.",
+            timeframe: "அடுத்த 2-4 மணி நேரம்",
+          },
+        ],
+        doNotDo: ["மருத்துவர் ஆலோசனையின்றி பழைய ஆன்டிபயாடிக் மருந்துகளை எடுக்க வேண்டாம்."],
+      },
     },
     vulnerabilityReason: "முதியவர், குழந்தை அல்லது சிறப்பு கவனிப்பு தேவைப்படுபவர் உள்ளதால் முன்னுரிமை உயர்த்தப்பட்டது.",
     missingLocation: "சரியான முகவரி அல்லது அருகிலுள்ள அடையாளம் குறிப்பிடப்படவில்லை.",
@@ -561,6 +629,22 @@ export const LANGUAGE_PACKS: Record<SupportedLanguage, LanguagePack> = {
         ],
         doNotDo: ["వరద నీరు ఉన్న అండర్‌పాస్‌లలోకి వెళ్ళకండి."],
       },
+      MED_FEVER_INFECTION: {
+        reason: "జ్వరంలో ఉష్ణోగ్రతను గమనించడం, ద్రవాలు తీసుకోవడం చాలా అవసరం.",
+        actions: [
+          {
+            title: "ఉష్ణోగ్రత చెక్ చేసి నీరు లేదా ORS తాగండి",
+            detail: "థర్మామీటర్‌తో జ్వరం చూసి, డీహైడ్రేషన్ రాకుండా తరచుగా నీరు లేదా ORS తీసుకోండి.",
+            timeframe: "ఇప్పుడే",
+          },
+          {
+            title: "విశ్రాంతి తీసుకుంటూ ప్రమాద సంకేతాలను గమనించండి",
+            detail: "జ్వరం 102°F దాటినా, 2 రోజులకు పైగా ఉన్నా లేదా శ్వాస ఇబ్బంది ఉంటే డాక్టర్‌ను కలవండి.",
+            timeframe: "తదుపరి 2-4 గంటలు",
+          },
+        ],
+        doNotDo: ["డాక్టర్ సలహా లేకుండా పాత యాంటీబయాటిక్స్ వాడకండి."],
+      },
     },
     vulnerabilityReason: "వృద్ధులు, పిల్లలు లేదా ప్రత్యేక శ్రద్ధ అవసరమైన వారు ఉన్నందున ప్రాధాన్యత పెంచబడింది.",
     missingLocation: "ఖచ్చితమైన చిరునామా లేదా సమీప ల్యాండ్‌మార్క్ ఇవ్వబడలేదు.",
@@ -658,6 +742,22 @@ export const LANGUAGE_PACKS: Record<SupportedLanguage, LanguagePack> = {
           },
         ],
         doNotDo: ["पाणी साचलेल्या भुयारी मार्गातून शॉर्टकट घेऊ नका."],
+      },
+      MED_FEVER_INFECTION: {
+        reason: "तापासाठी तापमान तपासणे, पाणी/ओआरएस घेणे आणि धोक्याच्या लक्षणांकडे लक्ष देणे गरजेचे आहे.",
+        actions: [
+          {
+            title: "तापमान तपासा आणि भरपूर पाणी किंवा ओआरएस प्या",
+            detail: "थर्मामीटरने ताप मोजा आणि शरीरात पाण्याची कमतरता होऊ नये म्हणून थोड्या वेळाने पाणी किंवा ओआरएस घ्या.",
+            timeframe: "आत्ताच",
+          },
+          {
+            title: "विश्रांती घ्या आणि गंभीर लक्षणांवर लक्ष ठेवा",
+            detail: "ताप १०२°F पेक्षा जास्त असल्यास, २ दिवसांपेक्षा जास्त राहिल्यास किंवा श्वास घेण्यास त्रास झाल्यास डॉक्टरांना भेटा.",
+            timeframe: "पुढील २-४ तास",
+          },
+        ],
+        doNotDo: ["डॉक्टरांच्या सल्ल्याशिवाय जुनी अँटिबायोटिक्स किंवा एकापेक्षा जास्त तापाची औषधे एकत्र घेऊ नका."],
       },
     },
     vulnerabilityReason: "ज्येष्ठ नागरिक, लहान मूल किंवा विशेष काळजीची गरज असलेल्या व्यक्तीमुळे प्राधान्य वाढवले आहे.",

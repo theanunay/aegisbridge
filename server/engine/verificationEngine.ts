@@ -119,6 +119,13 @@ const SAFETY_RULES: SafetyRuleSpec[] = [
       /\b(heatwave|heat\s*stroke|waterlogging|road\s*closed|highway\s*blocked|bridge\s*closed|cyclone|red\s*alert|storm\s*warning|stranded|traffic\s*jam)\b/i,
     helplineKeys: ["erss", "police", "ndma"],
   },
+  {
+    id: "MED_FEVER_INFECTION",
+    domain: "medical",
+    minUrgency: "MODERATE",
+    pattern: /\b(fever|chills|high temp|body ache|cough|cold|vomit|vomiting|diarrhea)\b/i,
+    helplineKeys: ["ambulance", "erss"],
+  },
 ];
 
 function maxUrgency(a: UrgencyLevel, b: UrgencyLevel): UrgencyLevel {
