@@ -1,0 +1,46 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+.high-contrast {
+  --bg-surface: #000000;
+  --text-primary: #ffffff;
+}
+
+.high-contrast body,
+.high-contrast main {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+}
+
+*:focus-visible {
+  outline: 3px solid #38bdf8;
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: auto;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.skip-link:focus {
+  position: fixed;
+  top: 1rem;
+  left: 1rem;
+  width: auto;
+  height: auto;
+  padding: 0.75rem 1.25rem;
+  background: #0ea5e9;
+  color: #020617;
+  font-weight: 700;
+  border-radius: 0.5rem;
+  z-index: 50;
+}

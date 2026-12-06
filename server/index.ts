@@ -1,0 +1,108 @@
+import "dotenv/config";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import express, { type Request, type Response, type NextFunction } from "express";
+import cors from "cors";
+import helmet from "helmet";
+import { analyzeRequestSchema } from "./schemas/triageSchema.js";
+import { analyzeIntake, isGeminiConfigured } from "./services/geminiService.js";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+interface RateLimitBucket {
+  count: number;
+  resetAt: number;
+}
+
+export function createRateLimiter(maxRequests = 30, windowMs = 60_000) {
+  const buckets = new Map<string, RateLimitBucket>();
+
+  return (req: Request, res: Response, next: NextFunction) => {
+    const key = req.ip || "local";
+    const now = Date.now();
+    const existing = buckets.get(key);
+
+    if (!existing || now > existing.resetAt) {
+      buckets.set(key, { count: 1, resetAt: now + windowMs });
+      return next();
+    }
+
+    if (existing.count >= maxRequests) {
+      const retryAfterSec = Math.ceil((existing.resetAt - now) / 1000);
+      res.setHeader("Retry-After", String(retryAfterSec));
+      return res.status(429).json({
+        error: "Too many triage requests. Please wait a moment before retrying.",
+      });
+    }
+
+    existing.count += 1;
+    return next();
+  };
+}
+
+export function createApp() {
+  const app = express();
+
+  app.use(
+    helmet({
+      contentSecurityPolicy: false,
+    })
+  );
+  app.use(cors());
+  app.use(express.json({ limit: "18mb" }));
+
+  app.get("/api/health", (_req: Request, res: Response) => {
+    res.json({
+      status: "ok",
+      service: "AegisBridge",
+      geminiConfigured: isGeminiConfigured(),
+      model: process.env.GEMINI_MODEL?.trim() || "gemini-3.8-flash",
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  app.post("/api/analyze", createRateLimiter(), async (req: Request, res: Response) => {
+    const parsed = analyzeRequestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: "Invalid input payload",
+        details: parsed.error.issues.map((issue) => ({
+          path: issue.path.join("."),
+          message: issue.message,
+        })),
+      });
+    }
+
+    try {
+      const result = await analyzeIntake(parsed.data);
+      return res.status(200).json(result);
+    } catch (err) {
+      console.error("Unexpected error in /api/analyze:", err);
+      return res.status(500).json({
+        error: "Unable to process triage request safely.",
+      });
+    }
+  });
+
+  const clientDist = path.resolve(__dirname, "../../dist");
+  app.use(express.static(clientDist));
+  app.get("*", (_req: Request, res: Response) => {
+    res.sendFile(path.join(clientDist, "index.html"));
+  });
+
+  return app;
+}
+
+const isEntryPoint =
+  process.argv[1] && path.resolve(process.argv[1]) === path.resolve(__filename);
+
+if (isEntryPoint) {
+  const port = Number(process.env.PORT) || 3001;
+  const app = createApp();
+  app.listen(port, () => {
+    console.log(
+      `AegisBridge server running on http://localhost:${port} (Gemini live: ${isGeminiConfigured()})`
+    );
+  });
+}
