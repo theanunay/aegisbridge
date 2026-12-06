@@ -102,7 +102,7 @@ export function isGeminiConfigured(apiKey = process.env.GEMINI_API_KEY): boolean
 
 function getCandidateModels(): string[] {
   const configured = process.env.GEMINI_MODEL?.trim();
-  const fastDefaults = ["gemini-3.1-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash"];
+  const fastDefaults = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.8-flash"];
   const ordered = [
     ...(cachedWorkingModel ? [cachedWorkingModel] : []),
     ...(configured ? [configured] : []),
@@ -114,6 +114,9 @@ function getCandidateModels(): string[] {
 function getThinkingConfig(model: string) {
   if (model.startsWith("gemini-2.5")) {
     return { thinkingBudget: 0 };
+  }
+  if (model.includes("3.8") || model.includes("3.7")) {
+    return { thinkingLevel: ThinkingLevel.LOW };
   }
   return { thinkingLevel: ThinkingLevel.MINIMAL };
 }
@@ -150,13 +153,14 @@ function buildUserPrompt(request: AnalyzeRequest): string {
   ].join("\n");
 }
 
-function isModelUnavailableError(err: unknown): boolean {
+function isRetryableModelConfigError(err: unknown): boolean {
   const msg = err instanceof Error ? err.message.toLowerCase() : String(err).toLowerCase();
   return (
     msg.includes("404") ||
     msg.includes("not found") ||
     msg.includes("is not supported") ||
-    msg.includes("deprecated")
+    msg.includes("deprecated") ||
+    msg.includes("thinking level")
   );
 }
 
@@ -208,7 +212,7 @@ export async function analyzeIntake(request: AnalyzeRequest): Promise<VerifiedAc
           thinkingConfig: getThinkingConfig(model),
           responseMimeType: "application/json",
           responseSchema: GEMINI_RESPONSE_SCHEMA,
-          abortSignal: AbortSignal.timeout(15_000),
+          abortSignal: AbortSignal.timeout(28_000),
         },
       });
 
@@ -234,7 +238,7 @@ export async function analyzeIntake(request: AnalyzeRequest): Promise<VerifiedAc
       if (cachedWorkingModel === model) {
         cachedWorkingModel = null;
       }
-      if (isModelUnavailableError(err)) {
+      if (isRetryableModelConfigError(err)) {
         continue;
       }
       break;
