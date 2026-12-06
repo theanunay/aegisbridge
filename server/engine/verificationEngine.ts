@@ -87,26 +87,26 @@ const SAFETY_RULES: SafetyRule[] = [
     minUrgency: "CRITICAL",
     pattern:
       /\b(chest pain|heart attack|can'?t breathe|difficulty breathing|shortness of breath|breathless|unconscious|unresponsive|stroke|slurred speech|face droop|seizure|choking|severe bleeding|spitting blood|spo2\s*(?:below|<|under)?\s*[678]\d)\b/i,
-    reason: "Detected life-threatening cardiac, respiratory, neurological, or bleeding indicator.",
+    reason: "Shows warning signs of a serious heart, breathing, or bleeding emergency.",
     mandatoryActions: [
       {
-        title: "Call Emergency Ambulance Immediately",
+        title: "Call an ambulance right now (108 or 112)",
         detail:
-          "Dial 108 or 112 right now. State exact location, patient age, and primary symptom (e.g., chest pain / breathing distress).",
-        timeframe: "Now (0-2 min)",
+          "Tell them your exact address, the person's age, and their main symptom (like chest pain or trouble breathing).",
+        timeframe: "Right now",
         priority: 1,
       },
       {
-        title: "Keep Airway Clear & Monitor Responsiveness",
+        title: "Keep them comfortable and watch their breathing",
         detail:
-          "Loosen tight clothing. Keep the person seated upright if breathless, or in the recovery position if unconscious and breathing.",
-        timeframe: "Immediate",
+          "Loosen tight clothes. Keep them sitting up if breathing is hard, or gently roll them onto their side if they are passed out.",
+        timeframe: "Right away",
         priority: 2,
       },
     ],
     mandatoryDoNotDo: [
-      "Do NOT give food, water, or unprescribed medication if the person is drowsy, choking, or having chest pain.",
-      "Do NOT let the patient walk or drive themselves to the hospital.",
+      "Do NOT give food, water, or random medicines if they are drowsy, choking, or having chest pain.",
+      "Do NOT let them walk or drive themselves to the hospital.",
     ],
     helplineKeys: ["ambulance", "erss"],
   },
@@ -116,19 +116,19 @@ const SAFETY_RULES: SafetyRule[] = [
     minUrgency: "CRITICAL",
     pattern:
       /\b(overdose|poison|swallowed bleach|chemical burn|snake\s*bite|anaphylaxis|throat swelling|allergic reaction)\b/i,
-    reason: "Detected potential poisoning, envenomation, overdose, or airway-threatening allergy.",
+    reason: "Possible poisoning, severe allergic reaction, overdose, or bite.",
     mandatoryActions: [
       {
-        title: "Contact Emergency & Poison Control",
+        title: "Call emergency help & Poison Control (108 or 112)",
         detail:
-          "Call 108 / 112 and keep the medicine bottle, chemical label, or wrapper ready to read to clinicians.",
-        timeframe: "Now (0-2 min)",
+          "Keep the medicine bottle, wrapper, or chemical container nearby so you can tell the doctor what was taken.",
+        timeframe: "Right now",
         priority: 1,
       },
     ],
     mandatoryDoNotDo: [
-      "Do NOT induce vomiting unless explicitly instructed by a poison control doctor.",
-      "Do NOT apply tourniquets, cuts, or ice to a snakebite.",
+      "Do NOT try to make the person throw up unless a doctor tells you to.",
+      "Do NOT tie a tight cloth, cut, or put ice on a snakebite.",
     ],
     helplineKeys: ["ambulance", "poison", "erss"],
   },
@@ -138,26 +138,26 @@ const SAFETY_RULES: SafetyRule[] = [
     minUrgency: "CRITICAL",
     pattern:
       /\b(flash flood|water\s*rising|flood\s*water|submerged|drowning|trapped|building collapse|landslide|electrocution|live wire|short circuit in water|gas leak|lpg smell|fire)\b/i,
-    reason: "Detected acute environmental hazard (flooding, electrocution, gas leak, fire, or collapse).",
+    reason: "Immediate danger from flooding, electricity, gas leak, fire, or unsafe building.",
     mandatoryActions: [
       {
-        title: "Move to Higher Ground / Safe Evacuation Zone",
+        title: "Move everyone to higher ground or fresh air",
         detail:
-          "Evacuate ground-level rooms if water is rising, or exit upwind immediately if gas/smoke is present. Switch off main electrical breaker only if dry and safe to reach.",
-        timeframe: "Now (0-3 min)",
+          "Leave ground-floor rooms if water is rising, or step outside upwind if you smell gas or smoke. Turn off the main power switch only if it is completely dry.",
+        timeframe: "Right now",
         priority: 1,
       },
       {
-        title: "Share Exact Location with Disaster & Rescue Dispatch",
+        title: "Call rescue services (112 or 1078)",
         detail:
-          "Call 112 or 1078 (NDMA) and send the structured SOS Dispatch Card with headcount and floor/landmark details.",
-        timeframe: "Immediate",
+          "Share your exact address, floor number, and how many people need help.",
+        timeframe: "Right away",
         priority: 2,
       },
     ],
     mandatoryDoNotDo: [
-      "Do NOT walk, swim, or drive through moving floodwater or touch metal poles near standing water.",
-      "Do NOT flip electrical switches or light matches if a gas leak is suspected.",
+      "Do NOT walk, swim, or drive through moving floodwater or touch metal poles near water.",
+      "Do NOT flip light switches or light matches if you smell gas.",
     ],
     helplineKeys: ["erss", "ndma", "fire"],
   },
@@ -167,18 +167,18 @@ const SAFETY_RULES: SafetyRule[] = [
     minUrgency: "HIGH",
     pattern:
       /\b(prescription|dosage|mg|metformin|insulin|warfarin|aspirin|blood pressure|bp\s*\d{2,3}\/\d{2,3}|sugar\s*(?:low|high|\d{3})|hypoglycemia|confusion|dizziness|fever\s*(?:103|104|105))\b/i,
-    reason: "Detected medication complexity, abnormal vital reading, or acute symptom requiring clinical review.",
+    reason: "Needs a quick check of medicines, blood pressure, or blood sugar.",
     mandatoryActions: [
       {
-        title: "Verify Active Medications & Vital Signs",
+        title: "Keep all current medicines together & check vitals",
         detail:
-          "Gather all current medicine strips/prescriptions together and check blood sugar/BP if a home meter is safely available.",
+          "Put all medicine strips/prescriptions in one place and check blood sugar or BP if you have a meter nearby.",
         timeframe: "Within 10 min",
         priority: 2,
       },
     ],
     mandatoryDoNotDo: [
-      "Do NOT double-dose missed medications or mix overlapping painkillers/sedatives without clinician confirmation.",
+      "Do NOT give an extra dose of medicine or mix painkillers without asking a doctor.",
     ],
     helplineKeys: ["ambulance", "erss"],
   },
@@ -188,18 +188,18 @@ const SAFETY_RULES: SafetyRule[] = [
     minUrgency: "HIGH",
     pattern:
       /\b(heatwave|heat\s*stroke|waterlogging|road\s*closed|highway\s*blocked|bridge\s*closed|cyclone|red\s*alert|storm\s*warning|stranded|traffic\s*jam)\b/i,
-    reason: "Detected severe weather or transit disruption affecting safe movement.",
+    reason: "Severe weather or blocked roads make travel unsafe right now.",
     mandatoryActions: [
       {
-        title: "Avoid Hazardous Route & Confirm Safe Shelter",
+        title: "Stop traveling through unsafe roads and find shelter",
         detail:
-          "Pause non-essential travel through blocked/waterlogged corridors; verify alternate transit or shaded cooling shelter.",
-        timeframe: "Immediate",
+          "Wait in a safe, shaded, or dry place instead of crossing flooded roads or walking in extreme heat.",
+        timeframe: "Right away",
         priority: 2,
       },
     ],
     mandatoryDoNotDo: [
-      "Do NOT rely on unverified social media shortcuts through flooded underpasses or active hazard zones.",
+      "Do NOT take unverified shortcuts through flooded underpasses or closed roads.",
     ],
     helplineKeys: ["erss", "police", "ndma"],
   },
@@ -341,10 +341,9 @@ export function applyVerificationEngine(
 
   const helplines = Array.from(helplineKeySet).map((k) => VERIFIED_HELPLINES[k]);
 
-  const urgencyReason =
-    escalationReasons.length > 0
-      ? `${llmOutput.urgencyReason} [Rule Audit: ${escalationReasons[0]}]`
-      : llmOutput.urgencyReason;
+  const urgencyReason = escalatedByRules
+    ? escalationReasons[0] || llmOutput.urgencyReason
+    : llmOutput.urgencyReason;
 
   const checksPassed = [
     "Schema validation passed",
@@ -367,7 +366,7 @@ export function applyVerificationEngine(
     observedFacts: deduplicateStrings(llmOutput.observedFacts),
     inferredRisks: deduplicateStrings(llmOutput.inferredRisks),
     missingContext: deduplicateStrings(missingContext),
-    immediateActions: mergedActions.slice(0, 8),
+    immediateActions: mergedActions.slice(0, 5),
     doNotDo: deduplicateStrings([...ruleDoNotDo, ...llmOutput.doNotDo]),
     helplines,
     clarifyingQuestions: deduplicateStrings(llmOutput.clarifyingQuestions),
