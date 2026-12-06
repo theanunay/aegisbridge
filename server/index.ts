@@ -109,9 +109,9 @@ const isEntryPoint =
 if (isEntryPoint) {
   const port = Number(process.env.PORT) || 3001;
   const app = createApp();
-  app.listen(port, () => {
+  app.listen(port, "0.0.0.0", () => {
     console.log(
-      `AegisBridge server running on http://localhost:${port} (Gemini live: ${isGeminiConfigured()})`
+      `AegisBridge server running on http://0.0.0.0:${port} (Gemini live: ${isGeminiConfigured()})`
     );
   });
 }
