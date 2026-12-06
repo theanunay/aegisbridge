@@ -12,5 +12,11 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
-  "include": ["tests/**/*", "server/**/*", "shared/**/*"]
+  "include": [
+    "tests/**/*",
+    "server/**/*",
+    "shared/**/*",
+    "src/utils/uiTranslations.ts",
+    "src/data/scenarios.ts"
+  ]
 }

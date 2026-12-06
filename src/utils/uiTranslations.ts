@@ -1,4 +1,4 @@
-import type { UrgencyLevel } from "../../shared/types";
+import type { UrgencyLevel } from "../../shared/types.js";
 
 export interface UiStrings {
   urgencyLabels: Record<UrgencyLevel, string>;

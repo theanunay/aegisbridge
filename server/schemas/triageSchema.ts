@@ -1,36 +1,35 @@
 import { z } from "zod";
+import {
+  ALLOWED_MIME_TYPES,
+  MAX_ATTACHMENT_BASE64_LENGTH,
+  MAX_ATTACHMENTS,
+  MAX_TEXT_LENGTH,
+  SUPPORTED_LANGUAGES,
+  VULNERABILITY_FLAGS,
+} from "../../shared/constants.js";
 
-export const ALLOWED_MIME_TYPES = [
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "audio/webm",
-  "audio/mp3",
-  "audio/mpeg",
-  "audio/wav",
-  "audio/ogg",
-  "application/pdf",
-] as const;
-
-export const VULNERABILITY_FLAGS = [
-  "elderly",
-  "infant_child",
-  "pregnant",
-  "chronic_illness",
-  "mobility_impaired",
-  "alone",
-] as const;
-
-// 3 MB raw binary limit (~4.1 MB base64) per attachment for fast, safe requests
-export const MAX_ATTACHMENT_BASE64_LENGTH = 4_200_000;
-export const MAX_ATTACHMENTS = 4;
-export const MAX_TEXT_LENGTH = 12_000;
+export {
+  ALLOWED_MIME_TYPES,
+  MAX_ATTACHMENT_BASE64_LENGTH,
+  MAX_ATTACHMENTS,
+  MAX_TEXT_LENGTH,
+  SUPPORTED_LANGUAGES,
+  VULNERABILITY_FLAGS,
+};
 
 /**
- * Strips ASCII control characters (except newlines and tabs) and trims excessive whitespace.
+ * Strips ASCII control characters (except newlines and tabs) and trims whitespace.
  */
 export function sanitizeUserText(input: string): string {
-  return input.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim();
+  let clean = "";
+  for (let i = 0; i < input.length; i += 1) {
+    const code = input.charCodeAt(i);
+    if ((code < 32 && code !== 9 && code !== 10) || code === 127) {
+      continue;
+    }
+    clean += input[i];
+  }
+  return clean.trim();
 }
 
 export const attachmentSchema = z.object({
@@ -61,11 +60,7 @@ export const analyzeRequestSchema = z
       .optional(),
     vulnerabilities: z.array(z.enum(VULNERABILITY_FLAGS)).max(6).default([]),
     attachments: z.array(attachmentSchema).max(MAX_ATTACHMENTS).default([]),
-    preferredLanguage: z
-      .string()
-      .max(40)
-      .transform((v) => sanitizeUserText(v))
-      .optional(),
+    preferredLanguage: z.enum(SUPPORTED_LANGUAGES).default("English"),
   })
   .refine(
     (data) => data.rawText.length > 0 || data.attachments.length > 0,

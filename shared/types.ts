@@ -1,25 +1,14 @@
+import type {
+  AllowedMimeType,
+  SupportedLanguage,
+  VulnerabilityFlag,
+} from "./constants.js";
+
+export type { AllowedMimeType, SupportedLanguage, VulnerabilityFlag };
+
 export type DomainCategory = "medical" | "disaster" | "civic_transit" | "mixed";
 
 export type UrgencyLevel = "CRITICAL" | "HIGH" | "MODERATE" | "LOW";
-
-export type VulnerabilityFlag =
-  | "elderly"
-  | "infant_child"
-  | "pregnant"
-  | "chronic_illness"
-  | "mobility_impaired"
-  | "alone";
-
-export type AllowedMimeType =
-  | "image/jpeg"
-  | "image/png"
-  | "image/webp"
-  | "audio/webm"
-  | "audio/mp3"
-  | "audio/mpeg"
-  | "audio/wav"
-  | "audio/ogg"
-  | "application/pdf";
 
 export interface InputAttachment {
   name: string;
@@ -32,7 +21,7 @@ export interface AnalyzeRequest {
   location?: string;
   vulnerabilities: VulnerabilityFlag[];
   attachments: InputAttachment[];
-  preferredLanguage?: string;
+  preferredLanguage?: SupportedLanguage | string;
 }
 
 export interface ActionStep {

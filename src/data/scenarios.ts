@@ -1,4 +1,4 @@
-import type { DemoScenario } from "../../shared/types";
+import type { DemoScenario } from "../../shared/types.js";
 
 export const DEMO_SCENARIOS: DemoScenario[] = [
   {

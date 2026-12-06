@@ -40,6 +40,7 @@ export function createApp() {
 
   app.use(
     helmet({
+      referrerPolicy: { policy: "no-referrer" },
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'self'"],
@@ -48,6 +49,10 @@ export function createApp() {
           imgSrc: ["'self'", "data:", "blob:"],
           mediaSrc: ["'self'", "blob:"],
           connectSrc: ["'self'"],
+          objectSrc: ["'none'"],
+          frameAncestors: ["'none'"],
+          baseUri: ["'self'"],
+          formAction: ["'self'"],
         },
       },
     })

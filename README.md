@@ -44,12 +44,18 @@ flowchart LR
 - **Testing:** Node.js built-in test runner (`node --test`) + Supertest
 
 ```text
-├── shared/types.ts                   # End-to-end TypeScript contracts
+├── shared/
+│   ├── constants.ts                  # Canonical limits, MIME allowlists & supported languages
+│   └── types.ts                      # End-to-end TypeScript contracts
 ├── server/
 │   ├── index.ts                      # Hardened Express app, CSP, trust-proxy & safe error handler
-│   ├── config/helplines.ts           # Verified emergency helpline directory
+│   ├── config/
+│   │   ├── helplines.ts              # Verified emergency helpline directory
+│   │   └── safetyRules.ts            # Deterministic life-safety red-flag patterns
 │   ├── middleware/rateLimiter.ts     # Memory-bounded per-IP sliding-window limiter
-│   ├── schemas/triageSchema.ts       # Zod bounds, MIME allowlists & control-char sanitization
+│   ├── schemas/
+│   │   ├── geminiSchema.ts           # Strict JSON responseSchema & prompt-injection guard
+│   │   └── triageSchema.ts           # Zod bounds, MIME allowlists & control-char sanitization
 │   ├── services/geminiService.ts     # Model fallback chain, ThinkingLevel tuning & SHA-256 cache
 │   └── engine/
 │       ├── verificationEngine.ts     # Deterministic safety audit & vulnerability escalation
@@ -60,9 +66,13 @@ flowchart LR
 │   ├── components/
 │   │   ├── Header.tsx                # Status pill & accessible Light/Dark toggle
 │   │   ├── IntakeComposer.tsx        # Multimodal intake form, presets & file attachments
-│   │   └── ActionPlanView.tsx        # Localized triage steps, 1-tap helplines & Read-Aloud TTS
+│   │   ├── AttachmentList.tsx        # Accessible attached media pills
+│   │   ├── ActionPlanView.tsx        # Localized triage coordinator & TTS playback
+│   │   ├── PlanSummaryCard.tsx       # Urgency banner, Read-Aloud & 1-tap helplines
+│   │   ├── ActionStepsList.tsx       # Semantic numbered checklist
+│   │   └── PlanDetailsPanel.tsx      # Follow-up bar & collapsible audit details
 │   └── utils/                        # Client image compression & UI localization strings
-└── tests/                            # Automated API, security, rule-audit & i18n parity suites
+└── tests/                            # API, security, Gemini mock, rule-audit & i18n test suites
 ```
 
 ### Setup & Running Locally
@@ -98,10 +108,11 @@ flowchart LR
    ```
    Open in your browser: `http://localhost:3001` (health endpoint: `http://localhost:3001/api/health`).
 
-4. **Run automated tests & typechecks:**
+4. **Run automated tests, lint & typechecks:**
    ```bash
-   npm test
+   npm run lint
    npm run typecheck
+   npm test
    npm run build
    ```
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { MAX_ATTACHMENTS } from "../shared/constants";
 import type {
   AnalyzeRequest,
   InputAttachment,
@@ -12,7 +13,6 @@ import { Header, type HealthStatus } from "./components/Header";
 import { IntakeComposer } from "./components/IntakeComposer";
 import { ActionPlanView } from "./components/ActionPlanView";
 
-const MAX_ATTACHMENTS = 4;
 const RETRY_DELAY_MS = 1500;
 
 /**
