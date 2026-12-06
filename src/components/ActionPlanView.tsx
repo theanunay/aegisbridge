@@ -12,9 +12,11 @@ import {
   VolumeX,
 } from "lucide-react";
 import type { UrgencyLevel, VerifiedActionPlan } from "../../shared/types";
+import { getUiStrings } from "../utils/uiTranslations";
 
 interface ActionPlanViewProps {
   plan: VerifiedActionPlan;
+  language: string;
   responseMs: number | null;
   onRefineWithNote: (note: string) => void;
 }
@@ -24,33 +26,29 @@ const URGENCY_THEME: Record<
   {
     badge: string;
     ring: string;
-    label: string;
   }
 > = {
   CRITICAL: {
     badge: "bg-rose-600 text-white shadow-sm shadow-rose-600/30",
     ring: "border-rose-500/45",
-    label: "Urgent — Act Now",
   },
   HIGH: {
     badge: "bg-amber-500 text-slate-950 shadow-sm shadow-amber-500/30",
     ring: "border-amber-500/45",
-    label: "High Priority",
   },
   MODERATE: {
     badge: "bg-sky-500 text-white shadow-sm shadow-sky-500/30",
     ring: "border-sky-500/35",
-    label: "Moderate",
   },
   LOW: {
     badge: "bg-emerald-500 text-white shadow-sm shadow-emerald-500/30",
     ring: "border-emerald-500/35",
-    label: "Low Risk",
   },
 };
 
 export function ActionPlanView({
   plan,
+  language,
   responseMs,
   onRefineWithNote,
 }: ActionPlanViewProps) {
@@ -61,6 +59,8 @@ export function ActionPlanView({
   const [followUp, setFollowUp] = useState("");
 
   const theme = URGENCY_THEME[plan.urgency];
+  const ui = getUiStrings(language);
+  const urgencyLabel = ui.urgencyLabels[plan.urgency];
 
   const toggleStep = (id: string) => {
     setCompletedIds((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -85,12 +85,13 @@ export function ActionPlanView({
     }
 
     const stepsText = plan.immediateActions
-      .map((s, idx) => `Step ${idx + 1}: ${s.title}. ${s.detail}`)
+      .map((s, idx) => `${idx + 1}. ${s.title}. ${s.detail}`)
       .join(" ");
     const utterance = new SpeechSynthesisUtterance(
-      `${theme.label}. ${plan.situationSummary} ${stepsText}`
+      `${urgencyLabel}. ${plan.situationSummary} ${stepsText}`
     );
-    utterance.rate = 0.98;
+    utterance.lang = ui.speechLang;
+    utterance.rate = 0.96;
     utterance.onend = () => setIsSpeaking(false);
     utterance.onerror = () => setIsSpeaking(false);
     window.speechSynthesis.cancel();
@@ -122,7 +123,7 @@ export function ActionPlanView({
                 className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${theme.badge}`}
               >
                 <AlertOctagon className="h-3.5 w-3.5" aria-hidden="true" />
-                {theme.label}
+                {urgencyLabel}
               </span>
               {responseMs !== null && (
                 <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
@@ -142,18 +143,18 @@ export function ActionPlanView({
           <button
             type="button"
             onClick={handleSpeak}
-            aria-label={isSpeaking ? "Stop reading" : "Read aloud"}
+            aria-label={isSpeaking ? ui.stopAudio : ui.readAloud}
             className="glass-subcard inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-white/80 dark:hover:bg-slate-800/70 transition"
           >
             {isSpeaking ? (
               <>
                 <VolumeX className="h-3.5 w-3.5 text-rose-500" aria-hidden="true" />
-                Stop
+                {ui.stopAudio}
               </>
             ) : (
               <>
                 <Volume2 className="h-3.5 w-3.5 text-sky-500" aria-hidden="true" />
-                Read Aloud
+                {ui.readAloud}
               </>
             )}
           </button>
@@ -168,7 +169,7 @@ export function ActionPlanView({
               className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-3.5 py-2 text-xs font-bold text-white shadow-sm shadow-sky-500/25 hover:bg-sky-600 transition"
             >
               <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
-              Call {h.number} ({h.name.split(" ")[0]})
+              {ui.callPrefix} {h.number} ({h.name.split(" ")[0]})
             </a>
           ))}
 
@@ -178,7 +179,7 @@ export function ActionPlanView({
             className="glass-subcard inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-white/80 dark:hover:bg-slate-800/70 transition"
           >
             <ClipboardCopy className="h-3.5 w-3.5 text-indigo-500" aria-hidden="true" />
-            {copiedSos ? "Message Copied" : "Copy Help Message"}
+            {copiedSos ? ui.messageCopied : ui.copyHelpMessage}
           </button>
         </div>
       </div>
@@ -186,7 +187,7 @@ export function ActionPlanView({
       {/* 2. Simple Numbered Steps */}
       <div className="glass-panel rounded-3xl p-5 space-y-3">
         <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-          What to do right now
+          {ui.whatToDo}
         </h3>
 
         <ol className="space-y-2.5">
@@ -250,7 +251,7 @@ export function ActionPlanView({
         <div className="glass-panel rounded-3xl border border-rose-500/30 p-5 space-y-2.5">
           <h3 className="flex items-center gap-2 text-sm font-bold text-rose-600 dark:text-rose-300">
             <Ban className="h-4 w-4" aria-hidden="true" />
-            Do not do this
+            {ui.doNotDo}
           </h3>
           <ul className="space-y-1.5 text-sm text-slate-700 dark:text-rose-100/90 list-disc pl-5">
             {plan.doNotDo.map((item) => (
@@ -265,8 +266,8 @@ export function ActionPlanView({
         <div className="flex gap-2">
           <input
             type="text"
-            aria-label="Add a detail or ask a follow-up"
-            placeholder="Add any detail (like age, address, or update)..."
+            aria-label={ui.followUpPlaceholder}
+            placeholder={ui.followUpPlaceholder}
             value={followUp}
             onChange={(e) => setFollowUp(e.target.value)}
             onKeyDown={(e) => {
@@ -284,7 +285,7 @@ export function ActionPlanView({
             className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-3.5 py-2 text-xs font-bold text-white hover:bg-sky-600 disabled:opacity-40 transition"
           >
             <Send className="h-3.5 w-3.5" aria-hidden="true" />
-            Update
+            {ui.updateBtn}
           </button>
         </div>
 
@@ -293,7 +294,7 @@ export function ActionPlanView({
           onClick={() => setShowDetails((v) => !v)}
           className="flex w-full items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition pt-1"
         >
-          <span>More details &amp; help message preview</span>
+          <span>{ui.moreDetails}</span>
           {showDetails ? (
             <ChevronUp className="h-4 w-4" aria-hidden="true" />
           ) : (
@@ -306,7 +307,7 @@ export function ActionPlanView({
             {plan.observedFacts.length > 0 && (
               <div>
                 <p className="font-semibold text-slate-700 dark:text-slate-200 mb-1">
-                  What we noticed
+                  {ui.noticed}
                 </p>
                 <ul className="list-disc pl-4 space-y-1 text-slate-600 dark:text-slate-300">
                   {plan.observedFacts.map((f) => (
@@ -319,7 +320,7 @@ export function ActionPlanView({
             {plan.missingContext.length > 0 && (
               <div>
                 <p className="font-semibold text-slate-700 dark:text-slate-200 mb-1">
-                  Helpful to know next
+                  {ui.neededNext}
                 </p>
                 <ul className="list-disc pl-4 space-y-1 text-slate-600 dark:text-slate-300">
                   {plan.missingContext.map((m) => (
@@ -331,7 +332,7 @@ export function ActionPlanView({
 
             <div>
               <p className="font-semibold text-slate-700 dark:text-slate-200 mb-1">
-                Ready-to-send message
+                {ui.readyMessage}
               </p>
               <pre className="glass-subcard whitespace-pre-wrap rounded-xl p-3 font-mono text-[11px] text-slate-700 dark:text-slate-200">
                 {plan.sosDispatchCard}

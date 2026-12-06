@@ -73,6 +73,7 @@ export function App() {
 
   const [health, setHealth] = useState<HealthStatus | null>(null);
   const [plan, setPlan] = useState<VerifiedActionPlan | null>(null);
+  const [planLanguage, setPlanLanguage] = useState("English");
   const [responseMs, setResponseMs] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -232,8 +233,9 @@ export function App() {
     }
   };
 
-  const runAnalysis = async (overrideText?: string) => {
+  const runAnalysis = async (overrideText?: string, overrideLang?: string) => {
     const textToSend = overrideText !== undefined ? overrideText : rawText;
+    const targetLanguage = overrideLang !== undefined ? overrideLang : preferredLanguage;
     if (!textToSend.trim() && attachments.length === 0) {
       setErrorMsg("Enter text, voice input, or attach a file.");
       return;
@@ -248,7 +250,7 @@ export function App() {
       location: location.trim() || undefined,
       vulnerabilities,
       attachments,
-      preferredLanguage,
+      preferredLanguage: targetLanguage,
     };
 
     try {
@@ -263,6 +265,7 @@ export function App() {
         throw new Error(data.error || "Analysis failed.");
       }
       setResponseMs(Math.round(performance.now() - startedAt));
+      setPlanLanguage(targetLanguage);
       setPlan(data as VerifiedActionPlan);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Unable to reach server.");
@@ -520,7 +523,13 @@ export function App() {
                 id="language-select"
                 aria-label="Output Language"
                 value={preferredLanguage}
-                onChange={(e) => setPreferredLanguage(e.target.value)}
+                onChange={(e) => {
+                  const nextLang = e.target.value;
+                  setPreferredLanguage(nextLang);
+                  if (plan && (rawText.trim() || attachments.length > 0)) {
+                    void runAnalysis(undefined, nextLang);
+                  }
+                }}
                 className="glass-subcard w-full rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white"
               >
                 {LANGUAGES.map((lang) => (
@@ -587,6 +596,7 @@ export function App() {
             <div className="lg:col-span-7">
               <ActionPlanView
                 plan={plan}
+                language={planLanguage}
                 responseMs={responseMs}
                 onRefineWithNote={handleRefine}
               />

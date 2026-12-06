@@ -142,4 +142,26 @@ describe("applyVerificationEngine", () => {
     assert.ok(verified.helplines.some((h) => h.number === "1098"));
     assert.ok(verified.missingContext[0]?.includes("Exact street address"));
   });
+
+  it("localizes rule-verified actions, warnings, and SOS card in selected language (Hindi)", () => {
+    const request: AnalyzeRequest = {
+      rawText: "Severe chest pain and trouble breathing right now.",
+      vulnerabilities: ["elderly"],
+      attachments: [],
+      preferredLanguage: "Hindi",
+    };
+
+    const fallback = buildDeterministicFallbackOutput(request);
+    const verified = applyVerificationEngine(
+      request,
+      fallback,
+      "local-fallback",
+      "deterministic-rules-v1"
+    );
+
+    assert.equal(verified.urgency, "CRITICAL");
+    assert.ok(verified.immediateActions[0]?.title.includes("एम्बुलेंस"));
+    assert.ok(verified.doNotDo.some((item) => item.includes("अस्पताल")));
+    assert.ok(verified.sosDispatchCard.includes("तुरंत मदद"));
+  });
 });
