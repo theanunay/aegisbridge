@@ -86,8 +86,13 @@ OTHER RULES:
 }
 
 let cachedWorkingModel: string | null = null;
+let lastApiIssue: string | null = null;
 const responseCache = new Map<string, { plan: VerifiedActionPlan; expiresAt: number }>();
 const CACHE_TTL_MS = 5 * 60_000;
+
+export function getLastGeminiIssue(): string | null {
+  return lastApiIssue;
+}
 
 export function isGeminiConfigured(apiKey = process.env.GEMINI_API_KEY): boolean {
   if (!apiKey) return false;
@@ -214,6 +219,7 @@ export async function analyzeIntake(request: AnalyzeRequest): Promise<VerifiedAc
 
       const parsed: GeminiRawOutput = geminiOutputSchema.parse(JSON.parse(rawJson));
       cachedWorkingModel = model;
+      lastApiIssue = null;
       const plan = applyVerificationEngine(request, parsed, "gemini-live", model);
 
       if (responseCache.size > 50) {
@@ -233,6 +239,17 @@ export async function analyzeIntake(request: AnalyzeRequest): Promise<VerifiedAc
       }
       break;
     }
+  }
+
+  const errText = lastError instanceof Error ? lastError.message : String(lastError || "");
+  if (errText.includes("402") || errText.includes("prepayment") || errText.includes("RESOURCE_EXHAUSTED")) {
+    lastApiIssue = "Gemini API credits depleted (HTTP 402)";
+  } else if (errText.includes("401") || errText.includes("403") || errText.includes("API_KEY_INVALID")) {
+    lastApiIssue = "Gemini API key invalid or unauthorized";
+  } else if (errText.includes("429")) {
+    lastApiIssue = "Gemini API rate limit reached";
+  } else {
+    lastApiIssue = "Gemini API temporarily unavailable";
   }
 
   console.warn("Gemini call failed, degrading safely to local verification engine:", lastError);

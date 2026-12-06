@@ -28,6 +28,7 @@ import { ActionPlanView } from "./components/ActionPlanView";
 interface HealthStatus {
   status: string;
   geminiConfigured: boolean;
+  apiIssue?: string | null;
   model: string;
 }
 
@@ -274,9 +275,16 @@ export function App() {
       if (!response.ok) {
         throw new Error(data.error || "Analysis failed.");
       }
+      const typedPlan = data as VerifiedActionPlan;
       setResponseMs(Math.round(performance.now() - startedAt));
       setPlanLanguage(targetLanguage);
-      setPlan(data as VerifiedActionPlan);
+      setPlan(typedPlan);
+      fetch("/api/health")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((h: HealthStatus | null) => {
+          if (h) setHealth(h);
+        })
+        .catch(() => {});
     } catch (err) {
       const msg = err instanceof Error ? err.message : "";
       setErrorMsg(
@@ -321,18 +329,28 @@ export function App() {
           <div className="flex items-center gap-2.5">
             <span
               title={
-                health?.geminiConfigured
-                  ? `Connected to ${health.model}`
-                  : "Running deterministic safety engine"
+                health?.apiIssue
+                  ? health.apiIssue
+                  : health?.geminiConfigured
+                    ? `Connected to ${health.model}`
+                    : "Running deterministic safety engine"
               }
               className="glass-subcard inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-slate-200"
             >
               <span
                 className={`h-2 w-2 rounded-full ${
-                  health?.geminiConfigured ? "bg-emerald-500" : "bg-amber-500"
+                  health?.apiIssue
+                    ? "bg-amber-500"
+                    : health?.geminiConfigured
+                      ? "bg-emerald-500"
+                      : "bg-amber-500"
                 }`}
               />
-              {health?.geminiConfigured ? "Gemini Live" : "Rule Engine"}
+              {health?.apiIssue
+                ? "Rule Engine (Quota)"
+                : health?.geminiConfigured
+                  ? "Gemini Live"
+                  : "Rule Engine"}
             </span>
 
             <button

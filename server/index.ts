@@ -5,7 +5,7 @@ import express, { type Request, type Response, type NextFunction } from "express
 import cors from "cors";
 import helmet from "helmet";
 import { analyzeRequestSchema } from "./schemas/triageSchema.js";
-import { analyzeIntake, isGeminiConfigured } from "./services/geminiService.js";
+import { analyzeIntake, getLastGeminiIssue, isGeminiConfigured } from "./services/geminiService.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -66,6 +66,7 @@ export function createApp() {
       status: "ok",
       service: "AegisBridge",
       geminiConfigured: isGeminiConfigured(),
+      apiIssue: getLastGeminiIssue(),
       model: process.env.GEMINI_MODEL?.trim() || "gemini-3.1-flash-lite",
       timestamp: new Date().toISOString(),
     });
